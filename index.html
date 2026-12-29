@@ -683,13 +683,13 @@ $('rform').onsubmit=e=>{e.preventDefault();const v=$('rname').value.replace(/[\u
 
 /* ---------- 操作 ---------- */
 const pt={};let mouse=false;
-function down(e){if(rankOpen()||e.target.closest&&e.target.closest('button'))return;e.preventDefault&&e.preventDefault();wake();langMenu(false);
+function down(e){if(e.isTrusted===false||rankOpen()||e.target.closest&&e.target.closest('button'))return;e.preventDefault&&e.preventDefault();wake();langMenu(false);
   if(e.pointerType==='mouse'){mouse=true;pt[e.pointerId]={m:1,sw:e.button===0&&e.clientY<LINE,x:e.clientX,y:e.clientY,t:e.timeStamp,v:0,add:0,tot:0,dy:0,ok:0};return}
   pt[e.pointerId]={sw:e.clientY<LINE,x:e.clientX,y:e.clientY,t:e.timeStamp,v:0,add:0,tot:0,dy:0,ok:0}}
 const unit=()=>22.4/Math.min(innerWidth,innerHeight*.62);
 function fingerBy(dx,dy){if(G.st!=='play'&&G.st!=='ready')return;const u=unit()*1.15,lx=11.5,lz=12;G.tx=clamp(G.tx+dx*u,-lx,lx);G.tz=clamp(G.tz+dy*u,-lz,lz)}
 let lx=null,ly=0;
-function move(e){if(rankOpen())return;
+function move(e){if(e.isTrusted===false||rankOpen())return;
   if(e.pointerType==='mouse'&&!pt[e.pointerId]){if(lx!==null)fingerBy((e.clientX-lx)*.8,(e.clientY-ly)*.8);lx=e.clientX;ly=e.clientY;return}
   const p=pt[e.pointerId];if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y,dt=Math.max((e.timeStamp-p.t)/1000,.004);
   p.x=lx=e.clientX;p.y=ly=e.clientY;p.t=e.timeStamp;
@@ -704,7 +704,7 @@ addEventListener('pointerdown',down,{passive:false});addEventListener('pointermo
 document.addEventListener('touchmove',e=>{if(!(e.target.closest&&e.target.closest('#rlist')))e.preventDefault()},{passive:false});document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('contextmenu',e=>{if(!rankOpen())e.preventDefault()});
 
 let lastKey=0;
-addEventListener('keydown',e=>{if(rankOpen()){if(e.key==='Escape')$('rclose').onclick();return}if(e.repeat)return;const k=/^Key[ADR]$/.test(e.code)?e.code.slice(3).toLowerCase():e.key.toLowerCase();
+addEventListener('keydown',e=>{if(e.isTrusted===false)return;if(rankOpen()){if(e.key==='Escape')$('rclose').onclick();return}if(e.repeat)return;const k=/^Key[ADR]$/.test(e.code)?e.code.slice(3).toLowerCase():e.key.toLowerCase();
   if((k===' '||k==='enter'||k==='r')&&G.st==='over'){e.preventDefault();reset();return}
   if(k==='d'||k==='a'){wake();const n=performance.now();if(n-lastKey<240)return;lastKey=n;if(brush((k==='d'?1:-1)*.36,(Math.random()-.5)*.09,4.2)>.02)swish(.7)}});
 $('way').onclick=()=>{if(G.st==='play')return;way=-way;try{localStorage.setItem('yubi-way',way>0?'R':'L')}catch(e){}showWay()};
