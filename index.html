@@ -148,7 +148,7 @@ html[lang=en] #intro h1{font-size:30px}
 #rlist li.m1{padding-top:14px;padding-bottom:14px}
 #rlist .m .n{grid-row:1/3;align-self:center;position:relative;width:60px;text-align:center;font-size:44px;line-height:1}
 #rlist .m1 .n{font-size:62px}
-#rlist .m .n i{position:relative;display:block;font-style:normal;color:var(--b);background:linear-gradient(100deg,var(--c),var(--b) 20%,var(--a) 34%,var(--b) 48%,var(--c) 62%,var(--b) 80%,var(--c)) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:metal 2.6s linear infinite}
+#rlist .m .n i{position:relative;display:block;font-style:normal;color:var(--b);background:linear-gradient(90deg,var(--c),var(--b) 20%,var(--a) 34%,var(--b) 48%,var(--c) 62%,var(--b) 80%,var(--c)) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:metal 2.6s linear infinite}
 #rlist .m .n::before{content:"";position:absolute;left:50%;top:50%;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;background:radial-gradient(circle,rgba(var(--g),.85),rgba(var(--g),.28) 38%,rgba(var(--g),0) 68%);animation:glow 1.7s ease-in-out infinite alternate}
 #rlist .m .n u,#rlist .m .n s{position:absolute;width:15px;height:15px;text-decoration:none;background:var(--a);-webkit-clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:tw 1.9s ease-in-out infinite}
 #rlist .m .n u{right:0;top:0}#rlist .m .n s{left:3px;bottom:3px;width:11px;height:11px;animation-delay:.95s}
@@ -590,6 +590,7 @@ function step(dt){
   if(G.st==='play'){
     // 気づかれない速さで全体を画面中央へ戻す
     const sx=G.fx*.35*dt,sz=G.fz*.35*dt;G.fx-=sx;G.tx-=sx;G.bx-=sx;G.fz-=sz;G.tz-=sz;G.bz-=sz;
+    if(G.t<60&&G.t+dt>=60)rpc('baske_ticket',{p_id:pid}).catch(()=>{}); // 長い記録の証明
     G.t+=dt;const s=clamp(G.spin/P.steady,0,1),hard=1+G.t*P.harder,ease=smooth(0,4,G.t);
     const lam=mix(P.tipSlow,P.tipFast,Math.pow(s,.7))*hard*mix(.15,1,ease),c=mix(.7,1.7,s);
     const ex=G.bx-G.fx,ez=G.bz-G.fz,e=Math.hypot(ex,ez);
@@ -643,6 +644,7 @@ function sendRec(force){ // 未送信の自己ベストがあれば送る
   const c=RK.rec;if(!RK.name||!c||RK.busy||!(force||(!c.ok&&worth())))return Promise.resolve(null);
   RK.busy=true;
   return rpc('baske_submit',{p_id:pid,p_name:RK.name,p_turns:c.n,p_secs:c.t}).then(d=>{RK.busy=false;
+    if(d.h&&RK.rec.n===c.n){RK.rec={n:c.n,t:c.t,ok:1,h:1};store('baske-rec',RK.rec)}
     if(d.k){RK.pos=d.k;store('baske-pos',d.k);if(RK.rec.n===c.n){RK.rec={n:Math.max(c.n,d.n),t:d.n>c.n?d.s:c.t,ok:1};store('baske-rec',RK.rec)}if(RK.top){RK.top.t=0;store('baske-top',RK.top)}}return d},e=>{RK.busy=false;throw e});
 }
 function noteRec(n,t){if(n<1||RK.rec&&n<=RK.rec.n)return;RK.rec={n:n,t:Math.max(.3,Math.ceil(t*10)/10),ok:0};store('baske-rec',RK.rec);sendRec().catch(()=>{})}
@@ -662,7 +664,7 @@ function fetchTop(){
   return rpc('baske_top',{p_rev:t?t.r:0}).then(d=>{if(d.x)return;RK.top={r:d.r,l:d.l||(t?t.l:[]),t:Date.now()};store('baske-top',RK.top)});
 }
 function mine(){const c=RK.rec;if(!c)return L('1回遊ぶと記録を登録できます','Play once to add your record');
-  const a=L('あなたの記録：'+c.n+'回転 '+clock(c.t),'You: '+c.n+' spins, '+clock(c.t));if(c.ok&&RK.pos)return a+L('（'+RK.pos+'位）',' (#'+RK.pos+')');
+  const a=L('あなたの記録：'+c.n+'回転 '+clock(c.t),'You: '+c.n+' spins, '+clock(c.t));if(c.h)return a+L('（確認中）',' (under review)');if(c.ok&&RK.pos)return a+L('（'+RK.pos+'位）',' (#'+RK.pos+')');
   if(!RK.name)return a+L('　名前を入れて登録','. Enter a name to join');if(worth())return a;const k=RK.top.l[99][1]-c.n+1;return a+L('（TOP100まであと'+k+'回転）',' ('+k+' more for Top 100)')}
 function openRank(){
   $('rname').value=RK.name;$('rsend').textContent=RK.name?L('変更','Update'):L('登録','Join');$('rsend').disabled=!RK.rec;drawRank();if(isShut())return;say(L('読み込み中…','Loading…'));
