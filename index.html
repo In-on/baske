@@ -80,7 +80,7 @@ body.load #pads{visibility:hidden}
 #dot{position:absolute;left:35px;top:35px;width:20px;height:20px;border-radius:50%;background:#f06a24;border:2px solid var(--paper)}
 #msg{position:absolute;left:0;right:0;top:0;bottom:0;display:none;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;padding:20px}
 #msg.on{display:flex}
-#card{background:var(--paper);border-radius:22px;padding:22px 24px 20px;width:100%;max-width:330px;text-align:center;box-shadow:0 14px 40px rgba(60,25,5,.4)}
+#card{background:var(--paper);border-radius:22px;padding:22px 24px 20px;width:100%;max-width:330px;max-height:100%;overflow-y:auto;text-align:center;box-shadow:0 14px 40px rgba(60,25,5,.4)}
 #card h1{font-size:19px;margin:0;line-height:1.3}
 #big{font-size:104px;line-height:.92;margin-top:6px}
 #big+span{font-size:18px}
@@ -88,6 +88,7 @@ body.load #pads{visibility:hidden}
 #st{display:flex;justify-content:space-between;font-size:13px;margin-bottom:16px}
 #st b{display:block;font-size:26px;line-height:1.1}
 #go{pointer-events:auto;width:100%;min-height:54px;border:0;border-radius:27px;background:var(--red);color:#fff;font-size:18px;font-weight:800}
+@media(max-height:520px){.ready #sw{display:none}#msg{padding:8px}#card{padding:12px 20px;max-width:420px}#big{font-size:60px;margin-top:0}#near{margin:2px 0 6px}#st{margin-bottom:8px}#go{min-height:46px}#cardrank{margin-top:6px}}
 #intro{position:absolute;left:0;right:0;top:calc(92px + env(safe-area-inset-top,0px));text-align:center;pointer-events:none;color:var(--paper);text-shadow:0 2px 12px rgba(60,25,5,.85),0 0 3px rgba(60,25,5,.7);display:none}
 .ready #intro,.load #intro{display:block}
 #intro h1{font-size:34px;line-height:1.05;margin:0 0 6px;font-weight:800}
@@ -374,6 +375,7 @@ function init3d(){
   ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.02;
   scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(30,1,1,400);
   scene.environment=env();
+  ren.domElement.addEventListener('webglcontextrestored',()=>setTimeout(()=>{scene.environment=env();resize()},0));
   SUN.normalize();const sun=new THREE.DirectionalLight(0xfff0d8,2.1);sun.position.copy(SUN);scene.add(sun);
   const rim=new THREE.DirectionalLight(0xdcecff,.55);rim.position.set(.9,.35,-.7);scene.add(rim);
 }
@@ -386,9 +388,15 @@ function makeBall(){
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vO;varying vec3 vW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position;vW=(modelMatrix*vec4(position,1.)).xyz;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 uniform samplerCube tA,tN;uniform vec3 uAx,uTip;uniform float uBl,uOn;uniform mat3 normalMatrix;varying vec3 vO;varying vec3 vW;vec3 gN;float gS;
-vec3 rt(vec3 v,float a){float c=cos(a),s=sin(a);return v*c+cross(uAx,v)*s+uAx*dot(uAx,v)*(1.-c);}`)
-    .replace('#include <map_fragment>',`vec3 od=normalize(vO),ca=vec3(0.);gN=vec3(0.);
-for(int i=0;i<9;i++){float a=uBl*(float(i)/8.-.5);vec3 q=rt(od,a);vec3 t=textureCube(tA,q).rgb;ca+=t*t;gN+=rt(textureCube(tN,q).rgb*2.-1.,-a);}
+vec3 rt(vec3 v,float a){float c=cos(a),s=sin(a);return v*c+cross(uAx,v)*s+uAx*dot(uAx,v)*(1.-c);}
+#ifdef TEXTURE_LOD_EXT
+#define TC(t,q,l) textureCubeLodEXT(t,q,l)
+#else
+#define TC(t,q,l) textureCube(t,q)
+#endif`)
+    .replace('#include <map_fragment>',`vec3 od=normalize(vO),ca=vec3(0.);float lo=max(0.,.5*log2(max(1e-12,sqrt(dot(dFdx(od),dFdx(od))*dot(dFdy(od),dFdy(od)))))+${Math.log2(S/2).toFixed(3)}); // 面の境目で粗い絵を拾わないよう細かさを自分で決める
+gN=vec3(0.);
+for(int i=0;i<9;i++){float a=uBl*(float(i)/8.-.5);vec3 q=rt(od,a);vec3 t=TC(tA,q,lo).rgb;ca+=t*t;gN+=rt(TC(tN,q,lo).rgb*2.-1.,-a);}
 ca/=9.;gN/=9.;gS=smoothstep(.02,.2,ca.r);diffuseColor.rgb=ca;`)
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.42,.56,gS);')
     .replace('#include <normal_fragment_maps>','normal=normalize(normalMatrix*gN);')
@@ -551,7 +559,7 @@ function step(dt){
     if(e>P.fall*.62)G.risk=true;else if(G.risk&&e<P.fall*.25){G.risk=false;pop('立て直した！')}
     const r=RANK[G.rank];if(r&&G.turns>=r[0]){G.rank++;pop('「'+r[1]+'」');tone(660,660,.12,.18,'triangle');tone(990,990,.25,.18,'triangle',.11)}
     if(best&&!G.bestHit&&Math.floor(G.turns)>best){G.bestHit=true;pop('ベスト更新中！');tone(880,880,.1,.18,'triangle');tone(1320,1320,.3,.18,'triangle',.1)}
-    if(e>P.fall){G.st='fall';G.over=0;const y=Math.sqrt(R*R-e*e);G.fall={x:G.bx,y:y,z:G.bz,vx:G.vx*1.2+ex*1.5,vy:-2,vz:G.vz*1.2+ez*1.5,n:0};body.className='';navigator.vibrate&&navigator.vibrate(60)}
+    if(e>P.fall){G.st='fall';G.over=0;const y=Math.sqrt(Math.max(R*R-e*e,4));G.fall={x:G.bx,y:y,z:G.bz,vx:G.vx*1.2+ex*1.5,vy:-2,vz:G.vz*1.2+ez*1.5,n:0};body.className='';navigator.vibrate&&navigator.vibrate(60)}
   }
   if(G.fall){const f=G.fall;f.vy-=95*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;G.ang+=G.spin*G.dir*dt*6.28;
     // 手の甲に当たって外へ
@@ -577,7 +585,7 @@ const RK={name:load('baske-name',''),rec:load('baske-rec',null),top:load('baske-
 let pid=load('baske-id','');
 if(!/^[0-9a-f-]{36}$/.test(pid)){const a=new Uint8Array(16);crypto.getRandomValues(a);a[6]=a[6]&15|64;a[8]=a[8]&63|128;const h=Array.from(a,v=>(v+256).toString(16).slice(1)).join('');pid=h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);store('baske-id',pid)}
 const rankOpen=()=>$('rank').className!=='';
-const isShut=()=>Date.now()<RK.shut;
+const isShut=()=>Date.now()<RK.shut&&RK.shut-Date.now()<3e7;
 function shutFor(ms){RK.shut=Date.now()+ms;store('baske-shut',RK.shut)}
 function rpc(fn,arg){
   if(isShut())return Promise.resolve({x:1});
@@ -601,11 +609,12 @@ function drawRank(){
   const o=$('rlist'),l=RK.top?RK.top.l:[];o.textContent='';let me=false;
   l.forEach((q,i)=>{const li=document.createElement('li'),add=(c,t)=>{const e=document.createElement('span');e.className=c;e.textContent=t;li.appendChild(e);return e};
     if(!me&&RK.rec&&RK.rec.ok&&q[0]===RK.name&&q[1]===RK.rec.n&&Math.abs(q[2]-RK.rec.t)<.06){me=true;li.className='me'}
+    if(me&&li.className){RK.pos=i+1;store('baske-pos',RK.pos)}
     add('n num',i+1);add('w',q[0]);const c=add('c num',q[1]),u=document.createElement('small');u.textContent=' 回転';c.appendChild(u);add('t',clock(q[2]));o.appendChild(li)});
   return me;
 }
 function fetchTop(){
-  const t=RK.top;if(t&&Date.now()-t.t<3e5)return Promise.resolve();
+  const t=RK.top;if(t&&Math.abs(Date.now()-t.t)<3e5)return Promise.resolve();
   return rpc('baske_top',{p_rev:t?t.r:0}).then(d=>{if(d.x)return;RK.top={r:d.r,l:d.l||(t?t.l:[]),t:Date.now()};store('baske-top',RK.top)});
 }
 function mine(){const c=RK.rec;return !c?'1回遊ぶと記録を登録できます':'あなたの記録：'+c.n+'回転 '+clock(c.t)+(c.ok&&RK.pos?'（'+RK.pos+'位）':RK.name?worth()?'':'（TOP100まであと'+(RK.top.l[99][1]-c.n+1)+'回転）':'　名前を入れて登録')}
@@ -621,7 +630,7 @@ $('rform').onsubmit=e=>{e.preventDefault();const v=$('rname').value.replace(/[\u
   if(!v||Array.from(v).length>10){say('名前は1〜10文字で入れてください');return}if(!RK.rec){say('1回遊ぶと登録できます');return}
   $('rname').blur();if(v===RK.name&&RK.rec.ok){say(mine());return}
   RK.name=v;store('baske-name',v);$('rsend').disabled=true;say('登録中…');
-  sendRec(true).then(d=>{if(d&&d.e){say(d.e==='wait'?'少し待ってからもう一度押してください':'登録できませんでした');return}return fetchTop().then(()=>{drawRank();say(mine())})})
+  sendRec(true).then(d=>{if(!d){say('送信中です。少し待ってからもう一度押してください');return}if(d.x){drawRank();return}if(d.e){say(d.e==='wait'?'少し待ってからもう一度押してください':'登録できませんでした');return}return fetchTop().then(()=>{drawRank();say(mine())})})
     .catch(()=>say('登録できませんでした。通信を確認してください')).then(()=>{$('rsend').disabled=false;$('rsend').textContent='変更'})};
 
 /* ---------- 操作 ---------- */
@@ -647,7 +656,7 @@ addEventListener('pointerdown',down,{passive:false});addEventListener('pointermo
 document.addEventListener('touchmove',e=>{if(!(e.target.closest&&e.target.closest('#rlist')))e.preventDefault()},{passive:false});document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('contextmenu',e=>{if(!rankOpen())e.preventDefault()});
 
 let lastKey=0;
-addEventListener('keydown',e=>{if(rankOpen()){if(e.key==='Escape')$('rclose').onclick();return}if(e.repeat)return;const k=e.key.toLowerCase();
+addEventListener('keydown',e=>{if(rankOpen()){if(e.key==='Escape')$('rclose').onclick();return}if(e.repeat)return;const k=/^Key[ADR]$/.test(e.code)?e.code.slice(3).toLowerCase():e.key.toLowerCase();
   if((k===' '||k==='enter'||k==='r')&&G.st==='over'){e.preventDefault();reset();return}
   if(k==='d'||k==='a'){wake();const n=performance.now();if(n-lastKey<240)return;lastKey=n;if(brush((k==='d'?1:-1)*.36,(Math.random()-.5)*.09,4.2)>.02)swish(.7)}});
 $('way').onclick=()=>{if(G.st==='play')return;way=-way;try{localStorage.setItem('yubi-way',way>0?'R':'L')}catch(e){}showWay()};
