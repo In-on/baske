@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>1本バスケ</title>
-<meta name="claude:search" content="バスケットボールを人差し指一本で回し続ける3Dブラウザゲーム。人差し指に乗ったボールを横にスライドして回転をかけ、上のボタンで左右の向きを切り替え、画面の下半分をドラッグして指を動かしバランスを取り、落とすまでの回転数を競い、名前を登録するとTOP100のランキングに載る。明るい体育館を背景に、リアルな手と革のボールが映る。バランスゲーム、フィンガースピン、ボール回し。">
+<meta name="claude:search" content="バスケットボールを人差し指一本で回し続ける3Dブラウザゲーム。人差し指に乗ったボールを横にスライドして回転をかけ、上のボタンで左右の向きを切り替え、画面の下半分をドラッグして指を動かしバランスを取り、落とすまでの回転数を競い、名前を登録するとTOP100のランキングに載る。表示は日本語と英語を切り替えられる。明るい体育館を背景に、リアルな手と革のボールが映る。バランスゲーム、フィンガースピン、ボール回し。">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" type="image/png" href="icon.png">
@@ -44,6 +44,14 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
 #btns #way{background:var(--red);color:#fff;font-weight:800;display:none}
 .ready #btns #way{display:block}.ready #goal,.ready #bar{visibility:hidden}
 .ready #way{display:inline-block}.ready #goal,.ready #bar{visibility:hidden}
+#lang{position:absolute;right:16px;top:calc(70px + env(safe-area-inset-top,0px));display:none;pointer-events:auto;z-index:3}
+.ready #lang{display:block}
+#lang button{min-height:44px;border:0;font-size:14px;font-weight:800}
+#langbtn{border-radius:22px;padding:0 14px;background:var(--ink);color:var(--paper)}
+#langs{position:absolute;right:0;top:50px;width:132px;background:var(--paper);border-radius:16px;padding:6px;box-shadow:0 8px 24px rgba(60,25,5,.4);display:none}
+#langs.on{display:block}
+#langs button{display:block;width:100%;min-height:46px;border-radius:11px;background:none;color:var(--ink);font-size:16px}
+#langs button.sel{background:var(--red);color:#fff}
 #mute{background:rgba(255,248,236,.78)}
 #hud>div:first-child{width:0;white-space:nowrap}
 #pop{position:absolute;left:0;right:0;top:23%;text-align:center;font-size:25px;font-weight:800;color:var(--paper);text-shadow:0 2px 10px rgba(60,20,5,.75),0 0 2px rgba(60,20,5,.9);opacity:0;pointer-events:none}
@@ -53,17 +61,18 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
 </style>
 <div id="edge"></div>
 <div id="hud">
-  <div><b id="count" class="num">0</b><span>回転</span>
+  <div><b id="count" class="num">0</b><span data-en="spins">回転</span>
     <div id="goal">次は「はじめの一歩」10回転</div><div id="bar"><i id="fill"></i></div></div>
   <div id="btns"><button id="way" type="button">← 左にスライド</button><button id="mute" type="button">音 あり</button></div>
-  <div class="side"><b id="rps" class="num">0.0</b>回転/秒</div>
+  <div class="side"><b id="rps" class="num">0.0</b><span data-en="spins/s">回転/秒</span></div>
+  <div id="lang"><button id="langbtn" type="button" aria-expanded="false" aria-controls="langs">Language</button><div id="langs"><button id="lja" type="button" lang="ja">日本語</button><button id="len" type="button" lang="en">English</button></div></div>
 </div>
 <div id="pop" role="status"></div>
 
 <style>
 #pads{position:absolute;left:0;right:0;bottom:0;height:35%;pointer-events:none;display:flex;align-items:flex-end;padding:0 18px calc(22px + env(safe-area-inset-bottom,0px));justify-content:flex-end;color:var(--paper);text-shadow:0 1px 5px rgba(50,20,5,.9);font-size:14px;text-align:center}
 #pads>div{width:112px}
-#sw{position:absolute;left:50%;top:32%;width:112px;margin-left:-80px;padding:0;width:160px;text-align:center;pointer-events:none;color:var(--paper);font-size:15px;text-shadow:0 1px 6px rgba(50,20,5,.95);display:none}
+#sw{z-index:1;position:absolute;left:50%;top:32%;width:112px;margin-left:-80px;padding:0;width:160px;text-align:center;pointer-events:none;color:var(--paper);font-size:15px;text-shadow:0 1px 6px rgba(50,20,5,.95);display:none}
 #sw .swipe{width:112px;margin:0 auto 2px}
 body.load #pads{visibility:hidden}
 .ready #sw{display:block}
@@ -89,24 +98,25 @@ body.load #pads{visibility:hidden}
 #st b{display:block;font-size:26px;line-height:1.1}
 #go{pointer-events:auto;width:100%;min-height:54px;border:0;border-radius:27px;background:var(--red);color:#fff;font-size:18px;font-weight:800}
 @media(max-height:520px){.ready #sw{display:none}#msg{padding:8px}#card{padding:12px 20px;max-width:420px}#big{font-size:60px;margin-top:0}#near{margin:2px 0 6px}#st{margin-bottom:8px}#go{min-height:46px}#cardrank{margin-top:6px}}
-#intro{position:absolute;left:0;right:0;top:calc(92px + env(safe-area-inset-top,0px));text-align:center;pointer-events:none;color:var(--paper);text-shadow:0 2px 12px rgba(60,25,5,.85),0 0 3px rgba(60,25,5,.7);display:none}
+#intro{position:absolute;left:0;right:0;top:calc(116px + env(safe-area-inset-top,0px));text-align:center;pointer-events:none;color:var(--paper);text-shadow:0 2px 12px rgba(60,25,5,.85),0 0 3px rgba(60,25,5,.7);display:none}
 .ready #intro,.load #intro{display:block}
+html[lang=en] #intro h1{font-size:30px}
 #intro h1{font-size:34px;line-height:1.05;margin:0 0 6px;font-weight:800}
 #intro p{margin:0;font-size:16px}
 </style>
-<div id="intro"><h1>1本バスケ</h1><p id="tip">ボールを準備中… 0%</p></div>
+<div id="intro"><h1 data-en="One Finger Hoops">1本バスケ</h1><p id="tip">ボールを準備中… 0%</p></div>
 <div id="pads">
-  <div><div id="lvl"><div id="dot"></div></div><span id="rt">下はどこでも指を動かせる</span></div>
+  <div><div id="lvl"><div id="dot"></div></div><span id="rt" data-en="Drag anywhere below to move">下はどこでも指を動かせる</span></div>
 </div>
 <div id="sw"><div class="swipe"><i></i><u></u></div><span id="lt">ボールを横にシュッ</span></div>
 <div id="msg"><div id="card">
-  <h1 id="ttl"></h1><b id="big" class="num">0</b><span>回転</span>
+  <h1 id="ttl"></h1><b id="big" class="num">0</b><span data-en=" spins">回転</span>
   <div id="near"></div>
-  <div id="st"><div><b class="num" id="s1"></b>秒間</div><div><b class="num" id="s2"></b>最高 回転/秒</div><div><b class="num" id="s3"></b>ベスト</div></div>
-  <button id="go" type="button">もう一回</button>
-  <button id="cardrank" class="rk" type="button">ランキング</button>
+  <div id="st"><div><b class="num" id="s1"></b><span data-en="seconds">秒間</span></div><div><b class="num" id="s2"></b><span data-en="top spins/s">最高 回転/秒</span></div><div><b class="num" id="s3"></b><span data-en="best">ベスト</span></div></div>
+  <button id="go" type="button" data-en="Play again">もう一回</button>
+  <button id="cardrank" class="rk" type="button" data-en="Ranking">ランキング</button>
 </div></div>
-<button id="rankbtn" class="rk" type="button">ランキング</button>
+<button id="rankbtn" class="rk" type="button" data-en="Ranking">ランキング</button>
 <style>
 .rk{pointer-events:auto;min-height:46px;border:0;border-radius:23px;background:var(--ink);color:var(--paper);font-size:15px;font-weight:800;padding:0 20px}
 #cardrank{width:100%;margin-top:10px}
@@ -136,10 +146,10 @@ body.load #pads{visibility:hidden}
 #rank.shut #rwait{display:flex}#rank.shut #rform,#rank.shut #rmsg,#rank.shut #rlist{display:none}
 </style>
 <div id="rank" role="dialog" aria-label="ランキング">
-  <header><h2>ランキング</h2><button id="rclose" type="button">閉じる</button></header>
+  <header><h2 data-en="Ranking">ランキング</h2><button id="rclose" type="button" data-en="Close">閉じる</button></header>
   <form id="rform"><input id="rname" maxlength="10" placeholder="名前（10文字まで）" autocomplete="off" aria-label="名前"><button id="rsend" type="submit">登録</button></form>
   <div id="rmsg"></div><ol id="rlist"></ol>
-  <div id="rwait"><b>ランキングは準備中です</b><p>しばらくしてからまた見てください</p></div>
+  <div id="rwait"><b data-en="Ranking is taking a break">ランキングは準備中です</b><p data-en="Please check back later">しばらくしてからまた見てください</p></div>
 </div>
 
 <script>/**
@@ -170,7 +180,10 @@ const P={
   knockX:1.2, knockZ:4.5, // スワイプの衝撃（横 / 斜めのブレ）
   max:7
 };
-const RANK=[[10,'はじめの一歩'],[30,'放課後のエース'],[60,'体育館の人気者'],[100,'ストリートの達人'],[180,'回転職人'],[300,'重力無視'],[500,'指先の神']];
+let lang='ja';try{if(localStorage.getItem('baske-lang')==='en')lang='en'}catch(e){} // 基本は日本語
+const L=(ja,en)=>lang==='en'?en:ja;
+const RANK=[[10,'はじめの一歩','First Steps'],[30,'放課後のエース','After-School Ace'],[60,'体育館の人気者','Gym Star'],[100,'ストリートの達人','Street Master'],[180,'回転職人','Spin Artisan'],[300,'重力無視','Gravity Breaker'],[500,'指先の神','Fingertip God']];
+const rn=q=>L('「'+q[1]+'」',q[2]);
 
 /* ---------- 背景（ピントの外れた体育館） ---------- */
 function blur(c,w,h,r,n){
@@ -520,12 +533,23 @@ let best=0;try{best=+localStorage.getItem('yubi-best')||0}catch(e){}
 const G={st:'load',t:0,spin:0,dir:1,ang:0,turns:0,top:0,bx:0,bz:0,vx:0,vz:0,fx:0,fz:0,tx:0,tz:0,fvx:0,fvz:0,rank:0,risk:false,bestHit:false,ph:[0,1,2,3],fall:null,over:0};
 function reset(){Object.assign(G,{st:'ready',t:0,spin:0,dir:1,turns:0,top:0,bx:G.fx=G.tx=0,bz:G.fz=G.tz=0,vx:0,vz:0,fvx:0,fvz:0,rank:0,risk:false,bestHit:false,fall:null,over:0});
   G.ph=[0,0,0,0].map(()=>Math.random()*6.28);body.className='ready';$('msg').className='';showWay();hud()}
-function showWay(){const w=way>0?'右':'左';$('way').textContent=way>0?'右にスライド →':'← 左にスライド';$('way').setAttribute('aria-label','回す向きの切り替え。いまは'+w+'にスライド');
-  $('sw').className=way>0?'':'L';$('lt').textContent=PC?(way>0?'D':'A')+'キーかドラッグ':'';
-  if(G.st==='ready')$('tip').textContent=(best?'ベスト '+best+'回転。':'')+'ボールを'+w+'にスライドで開始'}
+function showWay(){const w=way>0;$('way').textContent=w?L('右にスライド →','Swipe right →'):L('← 左にスライド','← Swipe left');$('way').setAttribute('aria-label',w?L('回す向きの切り替え。いまは右','Swipe direction: right'):L('回す向きの切り替え。いまは左','Swipe direction: left'));
+  $('sw').className=w?'':'L';$('lt').textContent=PC?L((w?'D':'A')+'キーかドラッグ','Press '+(w?'D':'A')+' or drag'):'';
+  if(G.st==='ready')$('tip').textContent=(best?L('ベスト '+best+'回転。','Best: '+best+'. '):'')+L('ボールを'+(w?'右':'左')+'にスライドで開始','Swipe the ball '+(w?'right':'left')+' to start')}
+/* 日本語 / English の切り替え */
+function applyLang(){
+  document.documentElement.lang=lang;const t=L('1本バスケ','One Finger Hoops');document.title=t;const m=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(m)m.content=t;
+  document.querySelectorAll('[data-en]').forEach(e=>{if(e.dataset.ja===undefined)e.dataset.ja=e.textContent;e.textContent=L(e.dataset.ja,e.dataset.en)});
+  if(PC)$('rt').textContent=L('マウスで指を動かす','Move the mouse to balance');
+  $('rname').placeholder=L('名前（10文字まで）','Name (max 10)');$('rname').setAttribute('aria-label',L('名前','Name'));$('rank').setAttribute('aria-label',L('ランキング','Ranking'));
+  $('lja').className=lang==='ja'?'sel':'';$('len').className=lang==='en'?'sel':'';
+  showSnd();showWay();hud();
+}
+function langMenu(o){$('langs').className=o?'on':'';$('langbtn').setAttribute('aria-expanded',o?'true':'false')}
+function setLang(v){lang=v;try{localStorage.setItem('baske-lang',v)}catch(e){}langMenu(false);applyLang()}
 function pop(s){const p=$('pop');p.textContent=s;p.className='';void p.offsetWidth;p.className='on'}
 function hud(){const n=Math.floor(G.turns);$('count').textContent=n;$('rps').textContent=G.spin.toFixed(1);
-  const r=RANK[G.rank],lo=G.rank?RANK[G.rank-1][0]:0;$('goal').textContent=r?'次は「'+r[1]+'」'+r[0]+'回転':'「指先の神」達成。どこまで行ける？';$('fill').style.transform='scaleX('+(r?clamp((G.turns-lo)/(r[0]-lo),0,1):1)+')'}
+  const r=RANK[G.rank],lo=G.rank?RANK[G.rank-1][0]:0;$('goal').textContent=r?L('次は'+rn(r)+r[0]+'回転','Next: '+rn(r)+' ('+r[0]+')'):L('「指先の神」達成。どこまで行ける？','Fingertip God! How far can you go?');$('fill').style.transform='scaleX('+(r?clamp((G.turns-lo)/(r[0]-lo),0,1):1)+')'}
 /* 指でこする：ボールより速い手だけが回転を足せる */
 function brush(dx,dy,speed){ // 画面幅を1とした移動量と速さ(幅/秒)
   if(G.st!=='ready'&&G.st!=='play')return 0;
@@ -556,9 +580,9 @@ function step(dt){
     G.bx+=G.vx*dt;G.bz+=G.vz*dt;
     G.spin=Math.max(0,G.spin-(G.spin*P.decay*(1+G.t*.008)+.05+.09*e*e/4)*dt);
     G.turns+=G.spin*dt;G.ang+=G.spin*G.dir*dt*6.2831853;if(G.spin>G.top)G.top=G.spin;
-    if(e>P.fall*.62)G.risk=true;else if(G.risk&&e<P.fall*.25){G.risk=false;pop('立て直した！')}
-    const r=RANK[G.rank];if(r&&G.turns>=r[0]){G.rank++;pop('「'+r[1]+'」');tone(660,660,.12,.18,'triangle');tone(990,990,.25,.18,'triangle',.11)}
-    if(best&&!G.bestHit&&Math.floor(G.turns)>best){G.bestHit=true;pop('ベスト更新中！');tone(880,880,.1,.18,'triangle');tone(1320,1320,.3,.18,'triangle',.1)}
+    if(e>P.fall*.62)G.risk=true;else if(G.risk&&e<P.fall*.25){G.risk=false;pop(L('立て直した！','Nice save!'))}
+    const r=RANK[G.rank];if(r&&G.turns>=r[0]){G.rank++;pop(rn(r));tone(660,660,.12,.18,'triangle');tone(990,990,.25,.18,'triangle',.11)}
+    if(best&&!G.bestHit&&Math.floor(G.turns)>best){G.bestHit=true;pop(L('ベスト更新中！','New best!'));tone(880,880,.1,.18,'triangle');tone(1320,1320,.3,.18,'triangle',.1)}
     if(e>P.fall){G.st='fall';G.over=0;const y=Math.sqrt(Math.max(R*R-e*e,4));G.fall={x:G.bx,y:y,z:G.bz,vx:G.vx*1.2+ex*1.5,vy:-2,vz:G.vz*1.2+ez*1.5,n:0};body.className='';navigator.vibrate&&navigator.vibrate(60)}
   }
   if(G.fall){const f=G.fall;f.vy-=95*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;G.ang+=G.spin*G.dir*dt*6.28;
@@ -568,9 +592,9 @@ function step(dt){
     if(G.st==='fall'){G.over+=dt;if(G.over>1.0)finish()}}
 }
 function finish(){
-  G.st='over';const n=Math.floor(G.turns),r=G.rank?RANK[G.rank-1][1]:'まだまだこれから',rec=n>best,nx=RANK[G.rank];
+  G.st='over';const n=Math.floor(G.turns),r=G.rank?L(RANK[G.rank-1][1],RANK[G.rank-1][2]):L('まだまだこれから','Just warming up'),rec=n>best,nx=RANK[G.rank];
   $('ttl').textContent=r;$('big').textContent=n;
-  $('near').textContent=rec?(best?'ベスト更新！ +'+(n-best):'初記録！'):n===best?'ベストとタイ！あと1回転だった':(nx&&nx[0]-n<=best-n)?'「'+nx[1]+'」まであと'+(nx[0]-n)+'回転':'ベストまであと'+(best-n)+'回転';
+  $('near').textContent=rec?(best?L('ベスト更新！ +'+(n-best),'New best! +'+(n-best)):L('初記録！','First record!')):n===best?L('ベストとタイ！あと1回転だった','Tied your best! One more would do it'):(nx&&nx[0]-n<=best-n)?L(rn(nx)+'まであと'+(nx[0]-n)+'回転',(nx[0]-n)+' more for '+rn(nx)):L('ベストまであと'+(best-n)+'回転',(best-n)+' short of your best');
   if(rec){best=n;try{localStorage.setItem('yubi-best',n)}catch(e){}}
   noteRec(n,G.t);
   $('s1').textContent=G.t.toFixed(1);$('s2').textContent=G.top.toFixed(1);$('s3').textContent=best;$('msg').className='on';
@@ -602,7 +626,7 @@ function sendRec(force){ // 未送信の自己ベストがあれば送る
     if(d.k){RK.pos=d.k;store('baske-pos',d.k);if(RK.rec.n===c.n){RK.rec={n:Math.max(c.n,d.n),t:d.n>c.n?d.s:c.t,ok:1};store('baske-rec',RK.rec)}if(RK.top){RK.top.t=0;store('baske-top',RK.top)}}return d},e=>{RK.busy=false;throw e});
 }
 function noteRec(n,t){if(n<1||RK.rec&&n<=RK.rec.n)return;RK.rec={n:n,t:Math.max(.3,Math.ceil(t*10)/10),ok:0};store('baske-rec',RK.rec);sendRec().catch(()=>{})}
-const clock=t=>t>=60?Math.floor(t/60)+'分'+Math.floor(t%60)+'秒':(+t).toFixed(1)+'秒';
+const clock=t=>t>=60?Math.floor(t/60)+L('分','m ')+Math.floor(t%60)+L('秒','s'):(+t).toFixed(1)+L('秒','s');
 function say(t){$('rmsg').textContent=t}
 function drawRank(){
   $('rank').className=isShut()?'on shut':'on';
@@ -610,32 +634,34 @@ function drawRank(){
   l.forEach((q,i)=>{const li=document.createElement('li'),add=(c,t)=>{const e=document.createElement('span');e.className=c;e.textContent=t;li.appendChild(e);return e};
     if(!me&&RK.rec&&RK.rec.ok&&q[0]===RK.name&&q[1]===RK.rec.n&&Math.abs(q[2]-RK.rec.t)<.06){me=true;li.className='me'}
     if(me&&li.className){RK.pos=i+1;store('baske-pos',RK.pos)}
-    add('n num',i+1);add('w',q[0]);const c=add('c num',q[1]),u=document.createElement('small');u.textContent=' 回転';c.appendChild(u);add('t',clock(q[2]));o.appendChild(li)});
+    add('n num',i+1);add('w',q[0]);const c=add('c num',q[1]),u=document.createElement('small');u.textContent=L(' 回転',' spins');c.appendChild(u);add('t',clock(q[2]));o.appendChild(li)});
   return me;
 }
 function fetchTop(){
   const t=RK.top;if(t&&Math.abs(Date.now()-t.t)<3e5)return Promise.resolve();
   return rpc('baske_top',{p_rev:t?t.r:0}).then(d=>{if(d.x)return;RK.top={r:d.r,l:d.l||(t?t.l:[]),t:Date.now()};store('baske-top',RK.top)});
 }
-function mine(){const c=RK.rec;return !c?'1回遊ぶと記録を登録できます':'あなたの記録：'+c.n+'回転 '+clock(c.t)+(c.ok&&RK.pos?'（'+RK.pos+'位）':RK.name?worth()?'':'（TOP100まであと'+(RK.top.l[99][1]-c.n+1)+'回転）':'　名前を入れて登録')}
+function mine(){const c=RK.rec;if(!c)return L('1回遊ぶと記録を登録できます','Play once to add your record');
+  const a=L('あなたの記録：'+c.n+'回転 '+clock(c.t),'You: '+c.n+' spins, '+clock(c.t));if(c.ok&&RK.pos)return a+L('（'+RK.pos+'位）',' (#'+RK.pos+')');
+  if(!RK.name)return a+L('　名前を入れて登録','. Enter a name to join');if(worth())return a;const k=RK.top.l[99][1]-c.n+1;return a+L('（TOP100まであと'+k+'回転）',' ('+k+' more for Top 100)')}
 function openRank(){
-  $('rname').value=RK.name;$('rsend').textContent=RK.name?'変更':'登録';$('rsend').disabled=!RK.rec;drawRank();if(isShut())return;say('読み込み中…');
-  sendRec().catch(()=>null).then(fetchTop).then(()=>{if(!rankOpen())return;drawRank();say(RK.top&&!RK.top.l.length?'まだ記録がありません。最初の1人になろう。':mine())},()=>{if(rankOpen()){if(RK.top&&RK.top.l.length)say('通信できないので、前に見た一覧です');else $('rank').className='on shut'}});
+  $('rname').value=RK.name;$('rsend').textContent=RK.name?L('変更','Update'):L('登録','Join');$('rsend').disabled=!RK.rec;drawRank();if(isShut())return;say(L('読み込み中…','Loading…'));
+  sendRec().catch(()=>null).then(fetchTop).then(()=>{if(!rankOpen())return;drawRank();say(RK.top&&!RK.top.l.length?L('まだ記録がありません。最初の1人になろう。','No records yet. Be the first!'):mine())},()=>{if(rankOpen()){if(RK.top&&RK.top.l.length)say(L('通信できないので、前に見た一覧です','Offline. Showing the last list'));else $('rank').className='on shut'}});
 }
 document.addEventListener('scroll',e=>{if(document.activeElement!==$('rname')&&(body.scrollTop||document.documentElement.scrollTop)){body.scrollTop=0;document.documentElement.scrollTop=0}},true);
 $('rname').addEventListener('blur',()=>setTimeout(()=>{body.scrollTop=0;window.scrollTo(0,0)},60));
 $('rankbtn').onclick=$('cardrank').onclick=()=>{wake();openRank()};
 $('rclose').onclick=()=>{$('rname').blur();$('rank').className=''};
 $('rform').onsubmit=e=>{e.preventDefault();const v=$('rname').value.replace(/[\u0000-\u001f\u007f]/g,'').trim();
-  if(!v||Array.from(v).length>10){say('名前は1〜10文字で入れてください');return}if(!RK.rec){say('1回遊ぶと登録できます');return}
+  if(!v||Array.from(v).length>10){say(L('名前は1〜10文字で入れてください','Name must be 1 to 10 characters'));return}if(!RK.rec){say(L('1回遊ぶと登録できます','Play once first'));return}
   $('rname').blur();if(v===RK.name&&RK.rec.ok){say(mine());return}
-  RK.name=v;store('baske-name',v);$('rsend').disabled=true;say('登録中…');
-  sendRec(true).then(d=>{if(!d){say('送信中です。少し待ってからもう一度押してください');return}if(d.x){drawRank();return}if(d.e){say(d.e==='wait'?'少し待ってからもう一度押してください':'登録できませんでした');return}return fetchTop().then(()=>{drawRank();say(mine())})})
-    .catch(()=>say('登録できませんでした。通信を確認してください')).then(()=>{$('rsend').disabled=false;$('rsend').textContent='変更'})};
+  RK.name=v;store('baske-name',v);$('rsend').disabled=true;say(L('登録中…','Sending…'));
+  sendRec(true).then(d=>{if(!d){say(L('送信中です。少し待ってからもう一度押してください','Still sending. Try again in a moment'));return}if(d.x){drawRank();return}if(d.e){say(d.e==='wait'?L('少し待ってからもう一度押してください','Wait a moment and try again'):L('登録できませんでした','Could not save'));return}return fetchTop().then(()=>{drawRank();say(mine())})})
+    .catch(()=>say(L('登録できませんでした。通信を確認してください','Could not save. Check your connection'))).then(()=>{$('rsend').disabled=false;$('rsend').textContent=L('変更','Update')})};
 
 /* ---------- 操作 ---------- */
 const pt={};let mouse=false;
-function down(e){if(rankOpen()||e.target.closest&&e.target.closest('button'))return;e.preventDefault&&e.preventDefault();wake();
+function down(e){if(rankOpen()||e.target.closest&&e.target.closest('button'))return;e.preventDefault&&e.preventDefault();wake();langMenu(false);
   if(e.pointerType==='mouse'){mouse=true;pt[e.pointerId]={m:1,sw:e.button===0&&e.clientY<LINE,x:e.clientX,y:e.clientY,t:e.timeStamp,v:0,add:0,tot:0,dy:0,ok:0};return}
   pt[e.pointerId]={sw:e.clientY<LINE,x:e.clientX,y:e.clientY,t:e.timeStamp,v:0,add:0,tot:0,dy:0,ok:0}}
 const unit=()=>22.4/Math.min(innerWidth,innerHeight*.62);
@@ -650,8 +676,8 @@ function move(e){if(rankOpen())return;
   if(dx){const was=p.add;p.add+=brush(dx/W,dy/W,p.v);p.tot+=Math.abs(dx)/W;if(dx*way>0)p.ok+=Math.abs(dx)/W;p.dy+=Math.abs(dy)/W;if(was<.12&&p.add>=.12&&!p.snd){p.snd=1;swish(clamp(p.v/4,0,1))}}
 }
 function up(e){wake();const p=pt[e.pointerId];if(!p)return;delete pt[e.pointerId];
-  if(p.sw&&(G.st==='play'||G.st==='ready')&&p.tot>.12){if(p.add>.45&&p.dy<p.tot*.22&&Math.hypot(G.bx-G.fx,G.bz-G.fz)<1.1){G.spin=Math.min(P.max,G.spin+.25);pop('ナイス回転！')}
-    else if(p.ok<.06)pop(way>0?'右にスライド！':'左にスライド！');else if(p.add<.02&&G.spin>1)pop('もっと速く！')}}
+  if(p.sw&&(G.st==='play'||G.st==='ready')&&p.tot>.12){if(p.add>.45&&p.dy<p.tot*.22&&Math.hypot(G.bx-G.fx,G.bz-G.fz)<1.1){G.spin=Math.min(P.max,G.spin+.25);pop(L('ナイス回転！','Nice spin!'))}
+    else if(p.ok<.06)pop(way>0?L('右にスライド！','Swipe right!'):L('左にスライド！','Swipe left!'));else if(p.add<.02&&G.spin>1)pop(L('もっと速く！','Faster!'))}}
 addEventListener('pointerdown',down,{passive:false});addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);
 document.addEventListener('touchmove',e=>{if(!(e.target.closest&&e.target.closest('#rlist')))e.preventDefault()},{passive:false});document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('contextmenu',e=>{if(!rankOpen())e.preventDefault()});
 
@@ -661,9 +687,10 @@ addEventListener('keydown',e=>{if(rankOpen()){if(e.key==='Escape')$('rclose').on
   if(k==='d'||k==='a'){wake();const n=performance.now();if(n-lastKey<240)return;lastKey=n;if(brush((k==='d'?1:-1)*.36,(Math.random()-.5)*.09,4.2)>.02)swish(.7)}});
 $('way').onclick=()=>{if(G.st==='play')return;way=-way;try{localStorage.setItem('yubi-way',way>0?'R':'L')}catch(e){}showWay()};
 $('go').onclick=()=>{wake();reset()};
-const showSnd=()=>{$('mute').textContent=['音 なし','BGM なし','音 あり'][snd]};showSnd();
+const showSnd=()=>{$('mute').textContent=[L('音 なし','Muted'),L('BGM なし','No music'),L('音 あり','Sound on')][snd]};
+$('langbtn').onclick=()=>langMenu($('langs').className==='');$('lja').onclick=()=>setLang('ja');$('len').onclick=()=>setLang('en');
+applyLang();
 $('mute').onclick=()=>{wake();snd=(snd+2)%3;on=snd>0;try{localStorage.setItem('yubi-snd',snd)}catch(e){}showSnd()};
-if(PC){$('rt').textContent='マウスで指を動かす'}
 
 /* ---------- 描画 ---------- */
 let cx=0,cz=0,tl=0;
@@ -694,13 +721,13 @@ document.addEventListener('visibilitychange',()=>{last=performance.now();if(ac){
 /* ---------- 準備 ---------- */
 const TEST=window.__manual;
 function boot(){
-  if(!window.THREE){$('tip').textContent='3Dの部品を読み込めませんでした。開き直してください。';return}
-  try{init3d()}catch(e){$('tip').textContent='この端末では3D表示を使えませんでした。';return}
+  if(!window.THREE){$('tip').textContent=L('3Dの部品を読み込めませんでした。開き直してください。','Could not load 3D. Please reopen.');return}
+  try{init3d()}catch(e){$('tip').textContent=L('この端末では3D表示を使えませんでした。','This device cannot show 3D.');return}
   dpr=Math.min(devicePixelRatio||1,2);
   const jobs=[0,1,2,3,4,5].map(f=>()=>ballFace(f));jobs.push(()=>{HG=handGeometry(1,.16,true)});
   jobs.push(()=>{makeBall();makeHand(HG);resize();addEventListener('resize',resize)});
   const n=jobs.length;let i=0;
-  (function next(){if(i<n){jobs[i++]();$('tip').textContent='ボールを準備中… '+Math.round(i/n*100)+'%';setTimeout(next,16)}
+  (function next(){if(i<n){jobs[i++]();$('tip').textContent=L('ボールを準備中… ','Getting ready… ')+Math.round(i/n*100)+'%';setTimeout(next,16)}
     else{reset();if(TEST)window.__g={ren,scene,cam,ball,hand,G,P,band,B,step,draw,brush,reset,fingerBy,finish};else requestAnimationFrame(t=>{last=t;loop(t)})}})();
 }
 setTimeout(boot,30);
